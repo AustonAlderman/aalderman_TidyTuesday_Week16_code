@@ -1,0 +1,81 @@
+## Loading Data
+
+library(tidytuesdayR)
+library(tidyverse)
+library(MetBrewer)
+library(patchwork)
+library(scales)
+
+financing <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-21/financing_schemes.csv')
+
+health <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-21/health_spending.csv')
+
+spending <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-21/spending_purpose.csv')  
+
+## Cleaning 
+
+g6_pocket <- financing |>
+  filter(country_name %in% c("Canada", "France", "Germany", "Italy", "Japan",
+                             "United Kingdom"),
+         indicator_code == "hf3_usd2023") 
+
+us_pocket <- financing |>
+  filter(country_name == "United States of America",
+         indicator_code == "hf3_usd2023")
+
+## Plotting
+
+us_pocket_plot <- ggplot(us_pocket, aes(x = year, y = value,
+                                        fill = country_name)) +
+  geom_area(alpha = 0.75, linewidth = 0.5) +
+  geom_segment(aes(x = 2000, xend = 2023,
+                   y = 65000000000, yend = 65000000000),
+               color = "white", lty = 3) +
+  geom_segment(aes(x = 2000, xend = 2023,
+                   y = 229438086726, yend = 229438086726),
+               color = "white", lty = 3) +
+   geom_label(aes(x = 2011, y = 200000000000,
+                 label = "Sum out-of-pocket payments in 2023 for all\ncompared countries"),
+             color = "white",
+             size = 2,
+             fontface = "bold") +
+  geom_label(aes(x = 2011, y = 35000000000,
+                 label = "No single country here pays more than this\nfor household out-of-pocket payments"),
+             color = "white",
+             size = 2,
+             fontface = "bold") +
+  labs(title = "Examining out-of-pocket health spending differences",
+       x = NULL,
+       y = "Household out-of-pocket payments (OOPS)") +
+  scale_fill_manual(values = met.brewer("Homer2")) +
+  scale_y_continuous(labels = label_dollar(scale = .000000001,
+                                           suffix = "B",
+                                           accuracy = 1)) +
+  guides(fill = "none") +
+  theme_minimal() +
+  facet_wrap(~country_name) +
+  theme(plot.title = element_text(face = "bold"))
+
+exlcusive_us <- ggplot(g6_pocket, aes(x = year, y = value,
+                                      fill = country_name)) +
+  geom_area(alpha = 0.5, linewidth = 0.5,
+            position = position_stack(reverse = FALSE)) +
+  labs(x = NULL,
+       y = NULL,
+       caption = "Source: WHO Global Health Expenditure Database (GHED)") +
+  scale_fill_manual(values = met.brewer("Johnson")) +
+  scale_y_continuous(labels = label_dollar(scale = .000000001,
+                                           suffix = "B",
+                                           accuracy = 1)) +
+  guides(fill = "none") +
+  theme_minimal() +
+  facet_wrap(~country_name, ncol = 1) +
+  theme(plot.caption = element_text(face = "italic", color = "grey50", 
+                                    size = 6))
+
+final_plot <- us_pocket_plot + exlcusive_us
+
+## Saving image
+
+ggsave("AustonAlderman_TidyTuesday_DataViz.pdf", final_plot, 
+       width = 8, height = 6, units = "in")
